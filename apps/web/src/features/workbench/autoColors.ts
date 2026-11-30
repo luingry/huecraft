@@ -179,9 +179,10 @@ export const COLOR_PRESETS: ColorPreset[] = [
   // More colours, exact hues and the full tonal range: closest to the photo.
   { id: 'faithful', colors: 6, matchDeltaE: 8, relief: { smoothing: 0, posterize: 0 } },
   { id: 'balanced', colors: 4, matchDeltaE: MATCH_DELTA_E, relief: { smoothing: 0, posterize: 0 } },
-  // Few colours, library filaments preferred, smoothed and cut into flat steps
-  // (two per colour) so each filament prints as a clean area with little shading.
-  { id: 'simple', colors: 3, matchDeltaE: 25, relief: { smoothing: 2, posterize: 6 } },
+  // Few colours, library filaments preferred, cut into flat steps (two per
+  // colour) so each filament prints as a clean area with little shading. No
+  // smoothing: it blurs crisp outlines (line art) into soft grey ramps.
+  { id: 'simple', colors: 3, matchDeltaE: 25, relief: { smoothing: 0, posterize: 6 } },
 ];
 
 export const DEFAULT_COLOR_PRESET: ColorPresetId = 'balanced';

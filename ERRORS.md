@@ -117,3 +117,8 @@
 - **Cause:** the slicer decides single vs multi-colour mode from the objects on the plate, not from what gets sliced. A second object (even `printable="0"`, same filament) is enough to leave single-extruder mode.
 - **Fix:** face-up exports no longer write the note (`core.ts`); the plan stays in `custom_gcode_per_layer.xml` and `Metadata/hueCraft_swap_plan.txt`. Face-down (parts) exports keep it, since they are multi-filament anyway. Regression test in `engine.test.ts` (one object, one build item).
 - **Avoid:** never add extra objects to a face-up 3MF.
+
+## "Simplificado" (3 cores) preset blurs the image
+- **Symptom:** importing an image and picking the 3-colour preset gives soft, smoothed edges (very visible on line art, e.g. a black-outline drawing).
+- **Cause:** the preset itself set `smoothing: 2` together with `posterize: 6` (`COLOR_PRESETS` in `apps/web/src/features/workbench/autoColors.ts`).
+- **Fix:** the preset now sets `smoothing: 0`; posterize alone gives the flat areas. Smoothing stays available as a manual slider.
