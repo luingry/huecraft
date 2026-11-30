@@ -18,6 +18,7 @@ import {
   Switch,
 } from '@huecraft/design-system';
 import { formatMm, t } from '../../../i18n';
+import { ProjectGrid } from './ProjectGrid';
 import { readPref, writePref } from '../../project/storage';
 import { sortStack } from '../stack';
 import { isClickTool, type BrushTool, type Workbench } from '../useWorkbench';
@@ -383,20 +384,9 @@ function EmptyStage({ wb, onPickImage }: { wb: Workbench; onPickImage: () => voi
             {t.stage.choose}
           </Button>
         </div>
-        {wb.recent.length > 0 && (
-          <div className="wb-empty__recent">
-            <h2>{t.stage.recent}</h2>
-            <div className="wb-empty__grid">
-              {wb.recent.slice(0, 8).map((r) => (
-                <button key={r.id} type="button" className="wb-recent-card" onClick={() => wb.openProject(r.id)}>
-                  {r.thumbnail ? <img src={r.thumbnail} alt="" /> : <span />}
-                  <span className="wb-recent-card__name">{r.project.name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {wb.recent.length > 0 && <ProjectGrid wb={wb} />}
       </div>
     </main>
   );
 }
+

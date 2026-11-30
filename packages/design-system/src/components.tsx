@@ -344,8 +344,10 @@ export function Modal({
   onClose,
   footer,
   children,
+  className,
 }: {
   open: boolean;
+  className?: string;
   title: string;
   subtitle?: ReactNode;
   onClose: () => void;
@@ -364,7 +366,7 @@ export function Modal({
   if (!open) return null;
   return (
     <div className="hc-modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="hc-modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={className ? `hc-modal ${className}` : 'hc-modal'} role="dialog" aria-modal="true" aria-label={title}>
         <div className="hc-modal__head">
           <h2 className="hc-modal__title">{title}</h2>
           {subtitle && <p className="hc-modal__sub">{subtitle}</p>}

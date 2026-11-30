@@ -82,7 +82,7 @@ export async function loadLastProject(): Promise<StoredProject | undefined> {
   return id ? loadProject(id) : undefined;
 }
 
-export async function listProjects(limit = 12): Promise<StoredProject[]> {
+export async function listProjects(limit = 500): Promise<StoredProject[]> {
   return db.projects.orderBy('updatedAt').reverse().limit(limit).toArray();
 }
 

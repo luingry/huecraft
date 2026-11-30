@@ -151,6 +151,12 @@ export const IconSelectColor = make(
     <path d="m15 6-9.5 9.5L4 20l4.5-1.5L18 9" />
   </>,
 );
+export const IconSearch = make(
+  <>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </>,
+);
 export const IconCheck = make(<path d="m5 12 5 5 9-10" />);
 export const IconSwap = make(
   <>

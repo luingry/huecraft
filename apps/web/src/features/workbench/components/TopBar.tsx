@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Button,
   IconButton,
@@ -14,15 +14,19 @@ import {
   LogoMark,
   Menu,
   MenuItem,
+  Modal,
   Segmented,
 } from '@huecraft/design-system';
 import { t } from '../../../i18n';
+import { ProjectGrid } from './ProjectGrid';
 import type { Workbench } from '../useWorkbench';
 
 export function TopBar({ wb, onPickImage }: { wb: Workbench; onPickImage: () => void }) {
   const [name, setName] = useState(wb.project.name);
   useEffect(() => setName(wb.project.name), [wb.project.name]);
   const hasResult = !!wb.result && !!wb.image;
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const closeProjects = useCallback(() => setProjectsOpen(false), []);
 
   return (
     <header className="wb-topbar">
@@ -31,43 +35,29 @@ export function TopBar({ wb, onPickImage }: { wb: Workbench; onPickImage: () => 
         <span className="wb-brand__name">{t.appName}</span>
       </div>
 
-      <Menu
-        align="left"
-        trigger={({ toggle, open }) => (
-          <IconButton label={t.topbar.projects} onClick={toggle} aria-pressed={open}>
-            <IconFolder />
-          </IconButton>
-        )}
+      <IconButton label={t.topbar.projects} onClick={() => setProjectsOpen(true)} aria-pressed={projectsOpen}>
+        <IconFolder />
+      </IconButton>
+      <Modal
+        open={projectsOpen}
+        className="wb-projects-modal"
+        title={t.topbar.projects}
+        onClose={closeProjects}
       >
-        {(close) => (
-          <>
-            <MenuItem icon={<IconPlus />} onClick={() => (close(), wb.newBlankProject())}>
-              {t.topbar.newProject}
-            </MenuItem>
-            <MenuItem icon={<IconImage />} onClick={() => (close(), onPickImage())}>
-              {t.topbar.openImage} <span className="hc-kbd">Ctrl+O</span>
-            </MenuItem>
-            <div className="hc-menu__sep" />
-            <div className="hc-menu__label">{t.topbar.recent}</div>
-            {wb.recent.length === 0 && <div className="wb-menu-empty">{t.topbar.noRecent}</div>}
-            {wb.recent.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                className="hc-menu__item wb-recent-item"
-                onClick={() => (close(), wb.openProject(r.id))}
-                aria-current={r.id === wb.project.id}
-              >
-                {r.thumbnail ? <img src={r.thumbnail} alt="" /> : <span className="wb-recent-item__blank" />}
-                <span>
-                  {r.project.name}
-                  <small>{new Date(r.updatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</small>
-                </span>
-              </button>
-            ))}
-          </>
+        <div className="wb-projects-modal__actions">
+          <Button onClick={() => (closeProjects(), wb.newBlankProject())}>
+            <IconPlus size={14} /> {t.topbar.newProject}
+          </Button>
+          <Button onClick={() => (closeProjects(), onPickImage())}>
+            <IconImage size={14} /> {t.topbar.openImage} <span className="hc-kbd">Ctrl+O</span>
+          </Button>
+        </div>
+        {wb.recent.length === 0 ? (
+          <p className="wb-projects__empty">{t.topbar.noRecent}</p>
+        ) : (
+          <ProjectGrid wb={wb} onOpened={closeProjects} showTitle={false} />
         )}
-      </Menu>
+      </Modal>
 
       <input
         className="wb-project-name"
