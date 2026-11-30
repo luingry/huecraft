@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { baseLayerCount } from '@huecraft/project-schema';
+import { baseLayerCount, DEFAULT_RELIEF } from '@huecraft/project-schema';
 import { Button, Section, Slider, Subgroup, Switch } from '@huecraft/design-system';
 import { formatMm, t } from '../../../i18n';
 import type { Workbench } from '../useWorkbench';
@@ -25,6 +25,7 @@ export function ControlPanel({ wb, onPickImage }: { wb: Workbench; onPickImage: 
         min={-0.5}
         max={0.5}
         step={0.01}
+        resetValue={DEFAULT_RELIEF.brightness}
         onChange={(brightness) => wb.updateRelief({ brightness })}
       />
       <Slider
@@ -33,6 +34,7 @@ export function ControlPanel({ wb, onPickImage }: { wb: Workbench; onPickImage: 
         min={0.4}
         max={2.5}
         step={0.05}
+        resetValue={DEFAULT_RELIEF.gamma}
         onChange={(gamma) => wb.updateRelief({ gamma })}
       />
     </>
@@ -66,6 +68,7 @@ export function ControlPanel({ wb, onPickImage }: { wb: Workbench; onPickImage: 
           min={0.3}
           max={3}
           step={0.05}
+          resetValue={DEFAULT_RELIEF.contrast}
           onChange={(contrast) => wb.updateRelief({ contrast })}
         />
         <Slider
@@ -75,6 +78,7 @@ export function ControlPanel({ wb, onPickImage }: { wb: Workbench; onPickImage: 
           max={1}
           step={0.05}
           hint={(relief.colorMatch ?? 0) > 0 ? t.image.colorMatchHint : t.image.colorMatchOff}
+          resetValue={0}
           onChange={(colorMatch) => wb.updateRelief({ colorMatch })}
         />
         <Switch
@@ -94,6 +98,7 @@ export function ControlPanel({ wb, onPickImage }: { wb: Workbench; onPickImage: 
               max={6}
               step={1}
               unit="px"
+              resetValue={DEFAULT_RELIEF.smoothing}
               onChange={(smoothing) => wb.updateRelief({ smoothing })}
             />
             <Slider
@@ -103,6 +108,7 @@ export function ControlPanel({ wb, onPickImage }: { wb: Workbench; onPickImage: 
               max={16}
               step={1}
               hint={t.image.posterizeHint}
+              resetValue={DEFAULT_RELIEF.posterize}
               onChange={(posterize) => wb.updateRelief({ posterize: posterize === 1 ? 0 : posterize })}
             />
           </Subgroup>

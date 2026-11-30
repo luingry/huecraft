@@ -141,6 +141,7 @@ export function Slider({
   hint,
   inputMin,
   inputMax,
+  resetValue,
   onChange,
 }: {
   label: string;
@@ -153,6 +154,8 @@ export function Slider({
   /** Bounds for typed values when they may exceed the slider range. */
   inputMin?: number;
   inputMax?: number;
+  /** Neutral value restored by double-clicking the slider. */
+  resetValue?: number;
   onChange: (v: number) => void;
 }) {
   const pct = ((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 100;
@@ -180,6 +183,7 @@ export function Slider({
         aria-label={label}
         style={{ '--pct': `${pct}%` } as CSSProperties}
         onChange={(e) => onChange(Number(e.target.value))}
+        onDoubleClick={resetValue === undefined ? undefined : () => onChange(resetValue)}
       />
       {hint && <span className="hc-field__hint">{hint}</span>}
     </div>
