@@ -22,7 +22,8 @@ import {
   heightForRelief,
   layerFieldToRgba,
   layerHistogram,
-  limitToLineWidth,
+  lineWidthMean,
+  openThinPeaks,
   type LayerModel,
 } from '@huecraft/optics';
 import { buildSolidHeightfieldMesh, buildTerracedMesh, buildTerracedSolidMesh } from '@huecraft/mesh';
@@ -358,16 +359,22 @@ export class EngineCore {
     // Peaks narrower than one extrusion line are removed (grayscale opening):
     // the nozzle cannot draw them, and slicers flag the layers above them as
     // floating regions (Bambu Studio's "has floating regions" warning).
+    // Before that, the relief is averaged over one line width, like the
+    // preview's line-width limit: sub-line texture (halftone dots, speckles,
+    // thin outlines) keeps the level the preview shows instead of turning into
+    // pits or islands the slicer walls around, and contours lose the source's
+    // pixel staircase.
     const peakRadiusPx = thinPeakRadiusPx(print, size.width, grid.width);
+    const tm = lineWidthMean(t, grid.width, grid.height, peakRadiusPx);
     let heights = new Float32Array(t.length);
     let maxZ = 0;
-    const field = print.snapToLayers ? limitToLineWidth(computeLayerField(t, model), grid.width, grid.height, peakRadiusPx) : null;
+    const field = print.snapToLayers ? openThinPeaks(computeLayerField(tm, model), grid.width, grid.height, peakRadiusPx) : null;
     const zOfCount = plateauZ(print, model.totalLayers);
     if (field) {
       for (let i = 0; i < t.length; i++) heights[i] = zOfCount[field[i]];
     } else {
-      for (let i = 0; i < t.length; i++) heights[i] = heightForRelief(t[i], model);
-      heights = limitToLineWidth(heights, grid.width, grid.height, peakRadiusPx);
+      for (let i = 0; i < t.length; i++) heights[i] = heightForRelief(tm[i], model);
+      heights = openThinPeaks(heights, grid.width, grid.height, peakRadiusPx);
     }
     for (let i = 0; i < heights.length; i++) if (heights[i] > maxZ) maxZ = heights[i];
     let mesh = buildSolidHeightfieldMesh({ heights, width: grid.width, height: grid.height, widthMm: size.width, heightMm: size.height });

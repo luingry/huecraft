@@ -7,7 +7,7 @@ import {
   layerCountForHeight,
   layerFieldToRgba,
   openThinPeaks,
-  limitToLineWidth,
+  lineWidthMean,
   transmissionFactor,
   type LayerModel,
 } from './index.js';
@@ -157,27 +157,32 @@ describe('openThinPeaks', () => {
   });
 });
 
-describe('limitToLineWidth', () => {
+describe('lineWidthMean', () => {
   const W = 20;
-  const set = (f: Uint16Array, x0: number, y0: number, x1: number, y1: number, v: number) => {
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) f[y * W + x] = v;
-  };
 
-  it('fills halftone pits inside a plateau so the layer stays solid', () => {
-    const f = new Uint16Array(W * W).fill(2);
-    set(f, 2, 2, 17, 17, 9);
-    for (let y = 4; y < 16; y += 3) for (let x = 4; x < 16; x += 3) f[y * W + x] = 3; // dot grid
-    set(f, 9, 5, 9, 14, 4); // 1-pixel trench
-    const out = limitToLineWidth(f, W, W, 1.5);
-    for (let y = 4; y < 16; y++) for (let x = 4; x < 16; x++) expect(out[y * W + x]).toBe(9);
+  it('averages a halftone dot grid into one even level, keeping the mean', () => {
+    const t = new Float32Array(W * W).fill(0.8);
+    for (let y = 1; y < W; y += 3) for (let x = 1; x < W; x += 3) t[y * W + x] = 0.2;
+    const out = lineWidthMean(t, W, W, 1);
+    const inner: number[] = [];
+    for (let y = 3; y < 15; y++) for (let x = 3; x < 15; x++) inner.push(out[y * W + x]);
+    // 3×3 window holds exactly one dot anywhere inside: flat at (8·0.8 + 0.2) / 9.
+    for (const v of inner) expect(v).toBeCloseTo((8 * 0.8 + 0.2) / 9, 5);
   });
 
-  it('keeps pits and peaks at least one disk wide', () => {
-    const f = new Uint16Array(W * W).fill(5);
-    set(f, 3, 3, 8, 8, 1);
-    set(f, 11, 11, 16, 16, 9);
-    const out = limitToLineWidth(f, W, W, 1.5);
-    expect(out[5 * W + 5]).toBe(1);
-    expect(out[13 * W + 13]).toBe(9);
+  it('keeps a thin dark outline as a shallower line instead of filling it', () => {
+    const t = new Float32Array(W * W).fill(1);
+    for (let y = 0; y < W; y++) t[y * W + 10] = 0;
+    const out = lineWidthMean(t, W, W, 1);
+    expect(out[5 * W + 10]).toBeCloseTo(2 / 3, 5);
+    expect(out[5 * W + 9]).toBeCloseTo(2 / 3, 5);
+    expect(out[5 * W + 5]).toBeCloseTo(1, 5);
+  });
+
+  it('averages only what is inside the grid at the edges, and is a no-op below one pixel', () => {
+    const t = new Float32Array(W * W).fill(0.5);
+    expect(lineWidthMean(t, W, W, 2)[0]).toBeCloseTo(0.5, 6);
+    t[0] = 1;
+    expect(lineWidthMean(t, W, W, 0.4)[0]).toBe(1);
   });
 });

@@ -167,24 +167,63 @@ export function openThinPeaks<T extends Uint16Array | Float32Array>(values: T, w
 }
 
 /**
- * Grayscale closing with a disk of radius `radiusPx` (dilation then erosion):
- * fills every pit, trench or hole narrower than the disk (e.g. halftone dots
- * of a printed source) and never lowers anything. The slicer cannot draw a pit
- * narrower than a line either, but it still traces walls and gap fill around
- * it, so the layer looks broken in its preview. Returns a new array.
+ * Nozzle detail limit for the export: moving average of the relief over a
+ * square one line wide (side 2·radius + 1 px, edges average what is inside the
+ * grid). The sliding counterpart of computeLineLimitedLayerField's blocks: sub-
+ * line texture (halftone dots, speckles, thin outlines) turns into the mean
+ * level the preview shows instead of pits or islands, it neither raises nor
+ * lowers on balance, and the iso-contours the slicer cuts come out smooth
+ * instead of following the source's pixel staircase. Returns a new array.
  */
-export function closeThinPits<T extends Uint16Array | Float32Array>(values: T, width: number, height: number, radiusPx: number): T {
-  if (!(radiusPx >= 1)) return values.slice() as T;
-  return diskMorph(diskMorph(values, width, height, radiusPx, false), width, height, radiusPx, true);
-}
-
-/**
- * Removes every detail narrower than the disk, pits first then peaks, so the
- * result is still an opening (each level set a union of disks, no floating
- * islands). The export's counterpart of the preview's line-width limit.
- */
-export function limitToLineWidth<T extends Uint16Array | Float32Array>(values: T, width: number, height: number, radiusPx: number): T {
-  return openThinPeaks(closeThinPits(values, width, height, radiusPx), width, height, radiusPx);
+export function lineWidthMean(t: Float32Array, width: number, height: number, radiusPx: number): Float32Array {
+  const r = Math.round(radiusPx);
+  if (r < 1) return t.slice();
+  const tmp = new Float32Array(t.length);
+  const out = new Float32Array(t.length);
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    let sum = 0;
+    let n = 0;
+    for (let x = 0; x <= r && x < width; x++) {
+      sum += t[row + x];
+      n++;
+    }
+    for (let x = 0; x < width; x++) {
+      tmp[row + x] = sum / n;
+      const xo = x - r;
+      if (xo >= 0) {
+        sum -= t[row + xo];
+        n--;
+      }
+      const xi = x + r + 1;
+      if (xi < width) {
+        sum += t[row + xi];
+        n++;
+      }
+    }
+  }
+  for (let x = 0; x < width; x++) {
+    let sum = 0;
+    let n = 0;
+    for (let y = 0; y <= r && y < height; y++) {
+      sum += tmp[y * width + x];
+      n++;
+    }
+    for (let y = 0; y < height; y++) {
+      out[y * width + x] = sum / n;
+      const yo = y - r;
+      if (yo >= 0) {
+        sum -= tmp[yo * width + x];
+        n--;
+      }
+      const yi = y + r + 1;
+      if (yi < height) {
+        sum += tmp[yi * width + x];
+        n++;
+      }
+    }
+  }
+  return out;
 }
 
 /** Disk erosion (`takeMin`) or dilation; pixels outside the grid are ignored. */
