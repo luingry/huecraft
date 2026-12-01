@@ -167,62 +167,41 @@ export function openThinPeaks<T extends Uint16Array | Float32Array>(values: T, w
 }
 
 /**
- * Nozzle detail limit for the export: moving average of the relief over a
- * square one line wide (side 2·radius + 1 px, edges average what is inside the
- * grid). The sliding counterpart of computeLineLimitedLayerField's blocks: sub-
- * line texture (halftone dots, speckles, thin outlines) turns into the mean
- * level the preview shows instead of pits or islands, it neither raises nor
- * lowers on balance, and the iso-contours the slicer cuts come out smooth
- * instead of following the source's pixel staircase. Returns a new array.
+ * Detail limit for the export: Gaussian blur of the relief (separable, edge
+ * samples renormalised). The export is sampled finer than the preview, so with
+ * `sigmaPx` set to the preview pixel's footprint it keeps exactly the detail
+ * the preview shows: texture finer than a preview pixel (halftone dots inside
+ * a flat area) becomes the even level the preview shows instead of pits, and
+ * texture the preview resolves (white speckle, thin highlights) survives.
+ * Contours come out smooth instead of following the source's pixel staircase.
+ * No-op below sigma 0.25 px. Returns a new array.
  */
-export function lineWidthMean(t: Float32Array, width: number, height: number, radiusPx: number): Float32Array {
-  const r = Math.round(radiusPx);
-  if (r < 1) return t.slice();
+export function previewDetailBlur(t: Float32Array, width: number, height: number, sigmaPx: number): Float32Array {
+  if (!(sigmaPx >= 0.25)) return t.slice();
+  const r = Math.ceil(sigmaPx * 3);
+  const k = new Float32Array(2 * r + 1);
+  for (let i = -r; i <= r; i++) k[i + r] = Math.exp(-(i * i) / (2 * sigmaPx * sigmaPx));
+  const pass = (src: Float32Array, dst: Float32Array, n: number, lines: number, stride: number, step: number) => {
+    for (let l = 0; l < lines; l++) {
+      const base = l * stride;
+      for (let i = 0; i < n; i++) {
+        let a = 0;
+        let wsum = 0;
+        const j0 = i - r < 0 ? -i : -r;
+        const j1 = i + r >= n ? n - 1 - i : r;
+        for (let j = j0; j <= j1; j++) {
+          const w = k[j + r];
+          a += src[base + (i + j) * step] * w;
+          wsum += w;
+        }
+        dst[base + i * step] = a / wsum;
+      }
+    }
+  };
   const tmp = new Float32Array(t.length);
   const out = new Float32Array(t.length);
-  for (let y = 0; y < height; y++) {
-    const row = y * width;
-    let sum = 0;
-    let n = 0;
-    for (let x = 0; x <= r && x < width; x++) {
-      sum += t[row + x];
-      n++;
-    }
-    for (let x = 0; x < width; x++) {
-      tmp[row + x] = sum / n;
-      const xo = x - r;
-      if (xo >= 0) {
-        sum -= t[row + xo];
-        n--;
-      }
-      const xi = x + r + 1;
-      if (xi < width) {
-        sum += t[row + xi];
-        n++;
-      }
-    }
-  }
-  for (let x = 0; x < width; x++) {
-    let sum = 0;
-    let n = 0;
-    for (let y = 0; y <= r && y < height; y++) {
-      sum += tmp[y * width + x];
-      n++;
-    }
-    for (let y = 0; y < height; y++) {
-      out[y * width + x] = sum / n;
-      const yo = y - r;
-      if (yo >= 0) {
-        sum -= tmp[yo * width + x];
-        n--;
-      }
-      const yi = y + r + 1;
-      if (yi < height) {
-        sum += tmp[yi * width + x];
-        n++;
-      }
-    }
-  }
+  pass(t, tmp, width, height, width, 1);
+  pass(tmp, out, height, width, 1, width);
   return out;
 }
 

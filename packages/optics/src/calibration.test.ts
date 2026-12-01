@@ -7,7 +7,7 @@ import {
   layerCountForHeight,
   layerFieldToRgba,
   openThinPeaks,
-  lineWidthMean,
+  previewDetailBlur,
   transmissionFactor,
   type LayerModel,
 } from './index.js';
@@ -157,32 +157,29 @@ describe('openThinPeaks', () => {
   });
 });
 
-describe('lineWidthMean', () => {
-  const W = 20;
+describe('previewDetailBlur', () => {
+  const W = 24;
 
-  it('averages a halftone dot grid into one even level, keeping the mean', () => {
+  it('turns a dot grid finer than the blur into one even level, keeping the mean', () => {
     const t = new Float32Array(W * W).fill(0.8);
-    for (let y = 1; y < W; y += 3) for (let x = 1; x < W; x += 3) t[y * W + x] = 0.2;
-    const out = lineWidthMean(t, W, W, 1);
-    const inner: number[] = [];
-    for (let y = 3; y < 15; y++) for (let x = 3; x < 15; x++) inner.push(out[y * W + x]);
-    // 3×3 window holds exactly one dot anywhere inside: flat at (8·0.8 + 0.2) / 9.
-    for (const v of inner) expect(v).toBeCloseTo((8 * 0.8 + 0.2) / 9, 5);
+    for (let y = 0; y < W; y += 2) for (let x = 0; x < W; x += 2) t[y * W + x] = 0.2;
+    const out = previewDetailBlur(t, W, W, 1.2);
+    const mean = (3 * 0.8 + 0.2) / 4;
+    for (let y = 6; y < 18; y++) for (let x = 6; x < 18; x++) expect(Math.abs(out[y * W + x] - mean)).toBeLessThan(0.03);
   });
 
-  it('keeps a thin dark outline as a shallower line instead of filling it', () => {
-    const t = new Float32Array(W * W).fill(1);
-    for (let y = 0; y < W; y++) t[y * W + 10] = 0;
-    const out = lineWidthMean(t, W, W, 1);
-    expect(out[5 * W + 10]).toBeCloseTo(2 / 3, 5);
-    expect(out[5 * W + 9]).toBeCloseTo(2 / 3, 5);
-    expect(out[5 * W + 5]).toBeCloseTo(1, 5);
+  it('keeps features wider than the blur at their level', () => {
+    const t = new Float32Array(W * W).fill(0.2);
+    for (let y = 6; y < 18; y++) for (let x = 6; x < 18; x++) t[y * W + x] = 1;
+    const out = previewDetailBlur(t, W, W, 0.6);
+    expect(out[12 * W + 12]).toBeCloseTo(1, 4);
+    expect(out[2 * W + 2]).toBeCloseTo(0.2, 4);
   });
 
-  it('averages only what is inside the grid at the edges, and is a no-op below one pixel', () => {
+  it('renormalises at the edges and is a no-op below a quarter pixel', () => {
     const t = new Float32Array(W * W).fill(0.5);
-    expect(lineWidthMean(t, W, W, 2)[0]).toBeCloseTo(0.5, 6);
+    expect(previewDetailBlur(t, W, W, 2)[0]).toBeCloseTo(0.5, 6);
     t[0] = 1;
-    expect(lineWidthMean(t, W, W, 0.4)[0]).toBe(1);
+    expect(previewDetailBlur(t, W, W, 0.2)[0]).toBe(1);
   });
 });

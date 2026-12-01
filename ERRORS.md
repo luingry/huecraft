@@ -138,3 +138,10 @@
 - **Cause:** the slicer template uses `wall_generator = classic` (with `detect_thin_wall = 0`). The classic generator skips regions narrower than about one line, so the white of the last layers (only 3 in the reported case) loses its thin lines. Confirmed by rendering the topmost colour from the G-code of the user's 3MF: classic leaves out the ✕ arms, Arachne prints them.
 - **Fix:** the export writes `wall_generator = arachne` into the template's configuration (`RELIEF_WALL_GENERATOR` in `packages/exporters`), in both 3MF paths, as it already does for layer heights. Bambu Studio CLI on the same 3MF: no floating warning, print 14 min shorter (4h29 → 4h15).
 - **Check:** slice with `bambu-studio.exe --slice 0`, then rasterise the extrusion moves of each `; Z_HEIGHT:` layer and keep the highest layer per pixel to see which colour ends up on top.
+
+## Export blurrier than the preview on large prints (white speckle and dots missing)
+
+- **Symptom:** even with Arachne, joysticks lose the white "chuvisco" (speckle) the preview shows, and the grips show more grey than the preview. The slicer prints the mesh faithfully (100.5% of its white area), so the loss was already in the exported mesh.
+- **Cause:** the export filter averaged over a fixed half line width, in export grid pixels. With a 1254 px image at 200 mm the export pitch is 0.16 mm, so the average covered 3 px (0.48 mm). The preview at 640 px (0.31 mm per pixel) applies no line-width limit at that size, so the export was blurrier than the preview.
+- **Fix:** the export blurs to the preview's detail level: a Gaussian with the variance of one preview pixel, or of its line-width block when "Limite do bico" is on (`previewDetailBlur` in `packages/optics`, `previewDetailSigmaPx` and `PREVIEW_MAX_EDGE` in `packages/engine`). The opening at half a line width still runs. Bambu CLI on the original image: no floating warning; white fraction against the preview 0.0237 → 0.0215 (joystick 0.082 → 0.066, grip 0.091 → 0.077).
+- **Avoid:** tie any export detail filter to the preview's resolution, not to a fixed width in export pixels. The two grids differ by print size and source resolution.

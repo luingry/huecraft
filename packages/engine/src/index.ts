@@ -12,7 +12,7 @@ import { LatestWinsQueue } from './scheduler.js';
 
 export * from './protocol.js';
 export { autoTune, buildTuneTarget, layerStats, type AutoTuneOptions, type AutoTuneParams, type AutoTuneResult } from './autotune.js';
-export { EngineCore, runExport, runPreview, layerModelFor, physicalSize, plateauZ } from './core.js';
+export { EngineCore, runExport, runPreview, layerModelFor, physicalSize, plateauZ, PREVIEW_MAX_EDGE } from './core.js';
 export { buildFaceDownModel, colourDepthMap, faceDownPreview, formatFaceDownPlan, CLEAR_FILAMENT, type FaceDownPreview } from './faceDown.js';
 export { PaintCanvas, applyPaint, paintTargetLayer, resolvePaintLayers } from './paint.js';
 export { autoDistributeStack, computeSwaps, formatSwapPlan, normalizeStack, type SwapPlanInput } from './stack.js';

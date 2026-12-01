@@ -22,7 +22,7 @@ import {
   heightForRelief,
   layerFieldToRgba,
   layerHistogram,
-  lineWidthMean,
+  previewDetailBlur,
   openThinPeaks,
   type LayerModel,
 } from '@huecraft/optics';
@@ -72,6 +72,27 @@ export function plateauZ(print: PrintParams, totalLayers: number): Float32Array 
 export function thinPeakRadiusPx(print: PrintParams, widthMm: number, gridWidth: number): number {
   const pitch = widthMm / Math.max(1, gridWidth - 1);
   return print.lineWidthMm / 2 / pitch;
+}
+
+/** Longest edge of the interactive preview grid (the workbench renders at this size). */
+export const PREVIEW_MAX_EDGE = 640;
+
+/**
+ * Standard deviation (export grid pixels) of the blur that brings the export
+ * to the detail level of the preview: one preview pixel, or the line-width
+ * block when the preview simulates it, as a Gaussian of the same variance.
+ */
+export function previewDetailSigmaPx(
+  src: { width: number; height: number },
+  print: PrintParams,
+  widthMm: number,
+  exportGridWidth: number,
+  simulateLineWidth: boolean,
+): number {
+  const prev = previewGridSize(src.width, src.height, PREVIEW_MAX_EDGE);
+  const prevPitch = widthMm / prev.width;
+  const footprintMm = prevPitch * lineCell(simulateLineWidth, print, prevPitch);
+  return footprintMm / Math.sqrt(12) / (widthMm / exportGridWidth);
 }
 
 /** Physical size: width is fixed by the user, height follows the source aspect. */
@@ -359,16 +380,16 @@ export class EngineCore {
     // Peaks narrower than one extrusion line are removed (grayscale opening):
     // the nozzle cannot draw them, and slicers flag the layers above them as
     // floating regions (Bambu Studio's "has floating regions" warning).
-    // Before that, the relief is averaged over one line width, like the
-    // preview's line-width limit: sub-line texture (halftone dots, speckles,
-    // thin outlines) keeps the level the preview shows instead of turning into
-    // pits or islands the slicer walls around, and contours lose the source's
-    // pixel staircase.
-    // Both use half the line width: at the full width the average and the
-    // opening together erased thin light details the preview keeps (button
-    // highlights), while half still clears halftone pits and floating islands.
+    // The opening uses half the line width: the full width erased thin light
+    // details the preview keeps (button highlights).
+    // Before that, the relief is blurred to the detail the preview shows (one
+    // preview pixel, or its line-width block): finer texture (halftone dots in a
+    // flat area) keeps the even level the preview shows instead of turning into
+    // pits the slicer walls around, texture the preview resolves survives, and
+    // contours lose the source's pixel staircase. A fixed line-wide average
+    // blurred more than the preview at large sizes and lost its white speckle.
     const peakRadiusPx = thinPeakRadiusPx(print, size.width, grid.width) / 2;
-    const tm = lineWidthMean(t, grid.width, grid.height, peakRadiusPx);
+    const tm = previewDetailBlur(t, grid.width, grid.height, previewDetailSigmaPx(src, print, size.width, grid.width, !!params.simulateLineWidth));
     let heights = new Float32Array(t.length);
     let maxZ = 0;
     const field = print.snapToLayers ? openThinPeaks(computeLayerField(tm, model), grid.width, grid.height, peakRadiusPx) : null;

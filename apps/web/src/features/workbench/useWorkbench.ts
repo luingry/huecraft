@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { autoDistributeStack, resolvePaintLayers, type AutoTuneOptions, type PreviewParams, type PreviewResult, type SwapInfo } from '@huecraft/engine';
+import { autoDistributeStack, PREVIEW_MAX_EDGE, resolvePaintLayers, type AutoTuneOptions, type PreviewParams, type PreviewResult, type SwapInfo } from '@huecraft/engine';
 import { listFilaments, upsertFilament, type FilamentRecord } from '@huecraft/filament-db';
 import {
   createEmptyProject,
@@ -49,7 +49,6 @@ export interface Toast {
   sticky?: boolean;
 }
 
-const PREVIEW_MAX_EDGE = 640;
 
 /** Slots for a colour reading; the starts are placeholders until auto-distribute runs. */
 function presetStack(r: ColorPresetResult): StackEntry[] {
