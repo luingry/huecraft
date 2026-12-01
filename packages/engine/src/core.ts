@@ -364,7 +364,10 @@ export class EngineCore {
     // thin outlines) keeps the level the preview shows instead of turning into
     // pits or islands the slicer walls around, and contours lose the source's
     // pixel staircase.
-    const peakRadiusPx = thinPeakRadiusPx(print, size.width, grid.width);
+    // Both use half the line width: at the full width the average and the
+    // opening together erased thin light details the preview keeps (button
+    // highlights), while half still clears halftone pits and floating islands.
+    const peakRadiusPx = thinPeakRadiusPx(print, size.width, grid.width) / 2;
     const tm = lineWidthMean(t, grid.width, grid.height, peakRadiusPx);
     let heights = new Float32Array(t.length);
     let maxZ = 0;
