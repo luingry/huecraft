@@ -7,6 +7,7 @@ import {
   layerCountForHeight,
   layerFieldToRgba,
   openThinPeaks,
+  limitToLineWidth,
   transmissionFactor,
   type LayerModel,
 } from './index.js';
@@ -153,5 +154,30 @@ describe('openThinPeaks', () => {
     h[3 * W + 3] = 2;
     expect(openThinPeaks(h, W, W, 1.2)[3 * W + 3]).toBeCloseTo(0.5);
     expect(openThinPeaks(h, W, W, 0.6)[3 * W + 3]).toBeCloseTo(2);
+  });
+});
+
+describe('limitToLineWidth', () => {
+  const W = 20;
+  const set = (f: Uint16Array, x0: number, y0: number, x1: number, y1: number, v: number) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) f[y * W + x] = v;
+  };
+
+  it('fills halftone pits inside a plateau so the layer stays solid', () => {
+    const f = new Uint16Array(W * W).fill(2);
+    set(f, 2, 2, 17, 17, 9);
+    for (let y = 4; y < 16; y += 3) for (let x = 4; x < 16; x += 3) f[y * W + x] = 3; // dot grid
+    set(f, 9, 5, 9, 14, 4); // 1-pixel trench
+    const out = limitToLineWidth(f, W, W, 1.5);
+    for (let y = 4; y < 16; y++) for (let x = 4; x < 16; x++) expect(out[y * W + x]).toBe(9);
+  });
+
+  it('keeps pits and peaks at least one disk wide', () => {
+    const f = new Uint16Array(W * W).fill(5);
+    set(f, 3, 3, 8, 8, 1);
+    set(f, 11, 11, 16, 16, 9);
+    const out = limitToLineWidth(f, W, W, 1.5);
+    expect(out[5 * W + 5]).toBe(1);
+    expect(out[13 * W + 13]).toBe(9);
   });
 });

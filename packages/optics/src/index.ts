@@ -163,6 +163,33 @@ export function computeLayerField(t: Float32Array, model: LayerModel): Uint16Arr
  */
 export function openThinPeaks<T extends Uint16Array | Float32Array>(values: T, width: number, height: number, radiusPx: number): T {
   if (!(radiusPx >= 1)) return values.slice() as T;
+  return diskMorph(diskMorph(values, width, height, radiusPx, true), width, height, radiusPx, false);
+}
+
+/**
+ * Grayscale closing with a disk of radius `radiusPx` (dilation then erosion):
+ * fills every pit, trench or hole narrower than the disk (e.g. halftone dots
+ * of a printed source) and never lowers anything. The slicer cannot draw a pit
+ * narrower than a line either, but it still traces walls and gap fill around
+ * it, so the layer looks broken in its preview. Returns a new array.
+ */
+export function closeThinPits<T extends Uint16Array | Float32Array>(values: T, width: number, height: number, radiusPx: number): T {
+  if (!(radiusPx >= 1)) return values.slice() as T;
+  return diskMorph(diskMorph(values, width, height, radiusPx, false), width, height, radiusPx, true);
+}
+
+/**
+ * Removes every detail narrower than the disk, pits first then peaks, so the
+ * result is still an opening (each level set a union of disks, no floating
+ * islands). The export's counterpart of the preview's line-width limit.
+ */
+export function limitToLineWidth<T extends Uint16Array | Float32Array>(values: T, width: number, height: number, radiusPx: number): T {
+  return openThinPeaks(closeThinPits(values, width, height, radiusPx), width, height, radiusPx);
+}
+
+/** Disk erosion (`takeMin`) or dilation; pixels outside the grid are ignored. */
+function diskMorph<T extends Uint16Array | Float32Array>(values: T, width: number, height: number, radiusPx: number, takeMin: boolean): T {
+  if (!(radiusPx >= 1)) return values.slice() as T;
   const R = Math.floor(radiusPx);
   // Disk as horizontal half-widths per row offset.
   const half: number[] = [];
@@ -201,7 +228,7 @@ export function openThinPeaks<T extends Uint16Array | Float32Array>(values: T, w
     }
     return out;
   };
-  return pass(pass(values, true), false);
+  return pass(values, takeMin);
 }
 
 /**

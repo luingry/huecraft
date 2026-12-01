@@ -22,7 +22,7 @@ import {
   heightForRelief,
   layerFieldToRgba,
   layerHistogram,
-  openThinPeaks,
+  limitToLineWidth,
   type LayerModel,
 } from '@huecraft/optics';
 import { buildSolidHeightfieldMesh, buildTerracedMesh, buildTerracedSolidMesh } from '@huecraft/mesh';
@@ -361,13 +361,13 @@ export class EngineCore {
     const peakRadiusPx = thinPeakRadiusPx(print, size.width, grid.width);
     let heights = new Float32Array(t.length);
     let maxZ = 0;
-    const field = print.snapToLayers ? openThinPeaks(computeLayerField(t, model), grid.width, grid.height, peakRadiusPx) : null;
+    const field = print.snapToLayers ? limitToLineWidth(computeLayerField(t, model), grid.width, grid.height, peakRadiusPx) : null;
     const zOfCount = plateauZ(print, model.totalLayers);
     if (field) {
       for (let i = 0; i < t.length; i++) heights[i] = zOfCount[field[i]];
     } else {
       for (let i = 0; i < t.length; i++) heights[i] = heightForRelief(t[i], model);
-      heights = openThinPeaks(heights, grid.width, grid.height, peakRadiusPx);
+      heights = limitToLineWidth(heights, grid.width, grid.height, peakRadiusPx);
     }
     for (let i = 0; i < heights.length; i++) if (heights[i] > maxZ) maxZ = heights[i];
     let mesh = buildSolidHeightfieldMesh({ heights, width: grid.width, height: grid.height, widthMm: size.width, heightMm: size.height });

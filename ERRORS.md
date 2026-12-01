@@ -122,3 +122,9 @@
 - **Symptom:** importing an image and picking the 3-colour preset gives soft, smoothed edges (very visible on line art, e.g. a black-outline drawing).
 - **Cause:** the preset itself set `smoothing: 2` together with `posterize: 6` (`COLOR_PRESETS` in `apps/web/src/features/workbench/autoColors.ts`).
 - **Fix:** the preset now sets `smoothing: 0`; posterize alone gives the flat areas. Smoothing stays available as a manual slider.
+
+## Solid colour area looks broken (walls, gap fill, stripes) in the slicer preview
+
+- **Symptom:** an area the hueCraft preview shows as one solid colour (e.g. a grey ring around a button) shows up in Bambu Studio / OrcaSlicer full of small rings of outer wall, gap fill and dark specks. Raising infill to 100% does not change it. Mostly happens with halftone or dithered sources (comic prints, scans).
+- **Cause:** the preview's line-width limit (`computeLineLimitedLayerField`) averages the relief over line-wide blocks, so both thin peaks and thin pits disappear. The face-up export only applied an opening (`openThinPeaks`), which removes peaks but keeps pits. Each halftone dot went into the 3MF as a pit a layer or more deep, and the slicer traced walls around every one of them.
+- **Fix:** the export uses `limitToLineWidth` (`packages/optics`): a closing (`closeThinPits`, fills pits narrower than one line), then the same opening as before. Because the opening runs last, the protection against "floating regions" still holds.
