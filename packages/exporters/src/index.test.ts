@@ -80,6 +80,7 @@ describe('export3mf', () => {
     const cfg = JSON.parse(strFromU8(files[PROJECT_SETTINGS_PATH]));
     expect(cfg.layer_height).toBe('0.08');
     expect(cfg.initial_layer_print_height).toBe('0.16');
+    expect(cfg.wall_generator).toBe('arachne');
     expect(cfg.filament_colour).toEqual(['#1A1A1A']);
     const model = strFromU8(files['3D/3dmodel.model']);
     expect(model).toContain('<metadata name="Application">BambuStudio-02.08.03.66</metadata>');
@@ -221,5 +222,6 @@ describe('Bambu parts project', () => {
     const project = JSON.parse(files[PROJECT_SETTINGS_PATH]);
     expect(project.filament_colour.slice(0, 2)).toEqual(['#E4ECF0', '#FF0000']);
     expect(project.layer_height).toBe('0.08');
+    expect(project.wall_generator).toBe('arachne');
   });
 });

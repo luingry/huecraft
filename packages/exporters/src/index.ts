@@ -552,11 +552,21 @@ function noteObjectSetting(objectId: number, partId: number, note: SlicerNote): 
   return { id: objectId, escapedName: escapeXml(note.name), parts: [{ id: partId, name: note.name, extruder: 1 }] };
 }
 
+/**
+ * Written into the borrowed configuration: Arachne prints regions narrower
+ * than a line with thinner beads, where the classic generator drops them.
+ * Checked with the Bambu Studio CLI on a relief: classic left out thin white
+ * lines of the top layers (the arms of a ✕, button highlights), Arachne
+ * printed them, with no floating-region warning and a shorter print.
+ */
+export const RELIEF_WALL_GENERATOR = 'arachne';
+
 function patchedSettings(opts: ThreeMfOptions): string {
   const base = (opts.template as SlicerProjectTemplate).settings;
   const s: Record<string, unknown> = opts.filamentColours?.length ? settingsWithFilaments(base, opts.filamentColours) : { ...base };
   if (opts.layerHeightMm) s['layer_height'] = fmtZ(opts.layerHeightMm);
   if (opts.firstLayerHeightMm) s['initial_layer_print_height'] = fmtZ(opts.firstLayerHeightMm);
+  s['wall_generator'] = RELIEF_WALL_GENERATOR;
   if (opts.firstFilamentHex && !opts.filamentColours?.length && Array.isArray(s['filament_colour']) && s['filament_colour'].length > 0) {
     const colours = [...(s['filament_colour'] as unknown[])];
     colours[0] = opts.firstFilamentHex.toUpperCase();
@@ -728,6 +738,7 @@ export function exportBambuPartsProject(mesh: MeshData, opts: BambuPartsOptions)
 
   const project = settingsWithFilaments(template.settings, opts.filamentColours);
   project['layer_height'] = fmtZ(opts.layerHeightMm);
+  project['wall_generator'] = RELIEF_WALL_GENERATOR;
   project['initial_layer_print_height'] = fmtZ(opts.firstLayerHeightMm);
 
   const files: Record<string, Uint8Array> = {
